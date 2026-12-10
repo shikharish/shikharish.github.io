@@ -50,7 +50,7 @@ html:not(.gl) #world { display: none; }
    --tone tells js/text.js how bright to draw a part (1 = ink) */
 html.gl .ink, html.gl .ink * { color: transparent; }
 html.gl .ink a { border-bottom-color: transparent; }   /* js/text.js draws the underline */
-.quotes h2, .intro .hint, .foot p, .work h2 { --tone: .58; }   /* the dim labels, as bright as their CSS colour */
+.quotes h2, .foot p, .work h2 { --tone: .58; }   /* the dim labels, as bright as their CSS colour */
 .ink a { --tone: 1; }
 
 /* the top line and the footer use the stage's three columns, so their ends line up with the intro and the quote */
@@ -71,18 +71,13 @@ html.gl .ink a { border-bottom-color: transparent; }   /* js/text.js draws the u
 /* its label mirrors "Quotes I believe in", so the three columns start level with the plate's top edge */
 .who .intro-label { --tone: .55; } .who .lede { --tone: .8; }   /* brightness when drawn by the GPU */
 .intro-label { font: 400 var(--s-qlabel)/var(--hl) var(--label); height: var(--hl); margin: 0 0 var(--hgap); letter-spacing: var(--ls-label); text-transform: var(--tt-label); color: var(--dim); white-space: nowrap; }
-.intro .hint { transition: opacity 1.4s ease .3s; }
-html.used .intro .hint { opacity: 0; }
 /* the opening (js/main.js): the plain labels appear as the static clears */
 .top, .quotes h2, .foot, .work { transition: opacity 1.2s ease; }
-html.boot .top, html.boot .quotes h2, html.boot .intro .hint, html.boot .foot, html.boot .work { opacity: 0; }   /* the "drag / swipe" hint goes once the picture has been touched */
+html.boot .top, html.boot .quotes h2, html.boot .foot, html.boot .work { opacity: 0; }
 .lede { font: var(--w-lede) var(--s-lede)/var(--lh-lede) var(--voice); color: var(--c-lede); margin: 0 0 .9em; text-wrap: balance; }
-.hint { color: var(--dim); margin: 0; max-width: 30em; text-wrap: balance; }
-.hint .touch { display: none; }
-@media (pointer: coarse) { .hint .touch { display: inline; } .hint .mouse { display: none; } }
 
-/* left, under the intro: things he has built; on phones (.left uses display: contents) it follows the picture. */
-.work { width: 100%; margin-top: calc(var(--fs) * 2.2); }
+/* left, under the intro: things he has built; extra top margin keeps the space below the intro open. */
+.work { width: 100%; margin-top: calc(var(--fs) * 6.4); }
 .work h2 { font: 400 var(--s-qlabel)/var(--hl) var(--label); height: var(--hl); margin: 0 0 var(--hgap); letter-spacing: var(--ls-label); text-transform: var(--tt-label); color: var(--dim); white-space: nowrap; }
 .work ul { list-style: none; margin: 0; padding: 0; }
 .work li { position: relative; margin: 0 0 .75em; font: 400 calc(var(--s-lede) * .84)/1.42 var(--voice); color: var(--dim); text-wrap: pretty; }
@@ -125,7 +120,7 @@ html.no-gl .flat { display: block; }
   --label: var(--voice); --s-label: calc(var(--fs) * 1.18); --ls-label: 0; --tt-label: none;
 }
 [data-type="b"] body { font: 400 calc(var(--fs) * 1.15)/1.55 var(--voice); }
-[data-type="b"] .hint, [data-type="b"] .quotes h2, [data-type="b"] .quote .by { font-style: italic; }
+[data-type="b"] .quotes h2, [data-type="b"] .quote .by { font-style: italic; }
 
 /* type option c: Instrument Serif (a condensed display serif, film-title feel) for the quote and the title,
    Geist for the intro, Geist Mono capitals for labels and the caption's date and place */
@@ -153,8 +148,7 @@ html.no-gl .flat { display: block; }
   .foot { display: block; padding-top: 8px; }
   .foot p { width: auto; margin: 0; white-space: normal; }
   .intro { order: 1; width: auto; margin-top: 0; }
-  .lede { margin-bottom: .6em; }
-  .hint { margin-bottom: 20px; text-wrap: balance; }
+  .lede { margin-bottom: 20px; }
   .gen { order: 2; margin-bottom: 44px; }
   .cap { margin-top: 20px; }
   .work { order: 3; width: auto; margin: 0 0 44px; }

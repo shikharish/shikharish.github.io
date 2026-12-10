@@ -2,7 +2,7 @@
 // Each clip develops out of static the way an image model removes noise step by step, stays a while, then
 // dissolves into the next. Stir it and it dissolves early; hold still and the fine detail comes in.
 // The quotes grain out and back in on their own timer; picking a quote never changes the clip, and stirring never changes the quote.
-import { createRenderer, MAX_SP, MAX_IP } from './gl.js?v=2';
+import { createRenderer, MAX_SP, MAX_IP } from './gl.js?v=3';
 import { rasterText, loadFonts } from './text.js';
 import { g, MONO } from './q/lib.js';
 import { LOOK, isMedia, loadMedia, releaseMedia, motionAt } from './media.js';
@@ -163,9 +163,9 @@ function sizeForms() {
 
 const whoEl = $('[data-who]');
 // words drawn out of noise: the quote, the subtitle and the intro (GPU text slots 0, 1, 3; slot 2 is the previous quote)
-// and the small labels (slots 5-9): top links, "Quotes I believe in", the hint, the footer, the projects; op = the element whose CSS
-// opacity fades them (the opening, the hint going away), which the GPU follows
-const LABELS = [['.contact', '.top'], ['#qh', '#qh'], ['.intro .hint', '.intro .hint'], ['.foot p', '.foot'], ['.work', '.work']].map(([s, o]) => [$(s), $(o)]);
+// and the small labels (slots 5-8): top links, "Quotes I believe in", the footer, the projects; op = the element whose CSS
+// opacity fades them (the opening), which the GPU follows
+const LABELS = [['.contact', '.top'], ['#qh', '#qh'], ['.foot p', '.foot'], ['.work', '.work']].map(([s, o]) => [$(s), $(o)]);
 const TXT = [[qBox, 0, qText], [capEl, 1, capEl], [whoEl, 3, ledeEl], ...LABELS.map(([el, op], i) => [el, 5 + i, el, op])]
   .map(([el, slot, fontEl, op]) => ({ el, slot, fontEl, op, cv: document.createElement('canvas'), dirty: true }));
 for (const s of TXT.slice(3)) for (const ev of ['pointerover', 'pointerout', 'focusin', 'focusout']) s.el.addEventListener(ev, () => { s.dirty = true; });   // link hover: brighter underline

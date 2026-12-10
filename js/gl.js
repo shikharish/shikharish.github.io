@@ -7,9 +7,9 @@
 
 export const MAX_SP = 24, MAX_IP = 8;
 // text slots (every piece of text on the page is drawn out of noise): 0 quote, 1 subtitle, 2 previous quote, 3 intro,
-// 4 previous subtitle, 5 top links, 6 "Quotes I believe in", 7 the hint, 8 the footer, 9 the projects list
-export const NTXT = 10;
-const TXT_UNITS = [3, 4, 6, 7, 8, 9, 10, 11, 12, 13];   // texture units (0 forms, 2 cursor, 5 footage); WebGL2 guarantees 16
+// 4 previous subtitle, 5 top links, 6 "Quotes I believe in", 7 the footer, 8 the projects list
+export const NTXT = 9;
+const TXT_UNITS = [3, 4, 6, 7, 8, 9, 10, 11, 12];   // texture units (0 forms, 2 cursor, 5 footage)
 const slots = (f) => [...Array(NTXT).keys()].map(f).join('\n');
 
 const VS = `#version 300 es

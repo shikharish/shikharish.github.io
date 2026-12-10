@@ -24,8 +24,8 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 100; pointer-even
 @media (min-resolution: 2dppx) { body::after { background-size: 96px; } }
 html.veil body::after { opacity: 1; visibility: visible; transition: none; }   /* it fades out over the GPU's own static */
 </style>
-<link rel="stylesheet" href="style.css?v=2">
-<link rel="modulepreload" href="js/main.js?v=2"><link rel="modulepreload" href="js/gl.js?v=2"><link rel="modulepreload" href="js/text.js">
+<link rel="stylesheet" href="style.css?v=3">
+<link rel="modulepreload" href="js/main.js?v=3"><link rel="modulepreload" href="js/gl.js?v=3"><link rel="modulepreload" href="js/text.js">
 <link rel="modulepreload" href="js/media.js"><link rel="modulepreload" href="js/q/lib.js">
 <link rel="preload" href="data/quotes.json" as="fetch" crossorigin><link rel="preload" href="js/q/manifest.json" as="fetch" crossorigin>
 <script>
@@ -62,7 +62,6 @@ html.veil body::after { opacity: 1; visibility: visible; transition: none; }   /
         <p class="intro-label">Bangalore, India<span data-clock></span></p>
         <p class="lede">Hey there, I am Shikhar Soni, a CS undergrad at IIT Kharagpur, India. Building systems till singularity.</p>
       </div>
-      <p class="hint ink"><span class="mouse">Drag or scrub across the picture to change it.</span><span class="touch">Swipe or rub the picture to change it.</span></p>
     </section>
 
     <nav class="work ink" aria-labelledby="wh">
@@ -88,7 +87,7 @@ html.veil body::after { opacity: 1; visibility: visible; transition: none; }   /
 
 <footer class="foot"><p class="ink">Built with 🤍 and my agents · <a href="https://github.com/shikharish/shikharish.github.io">source</a></p></footer>
 
-<script type="module">import(new URLSearchParams(location.search).has('sheet') ? './js/sheet.js' : './js/main.js?v=2');</script>
+<script type="module">import(new URLSearchParams(location.search).has('sheet') ? './js/sheet.js' : './js/main.js?v=3');</script>
 <script>
 // the small clock above the intro: his time (IST), ticking
 (() => {
