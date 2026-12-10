@@ -2,7 +2,7 @@
 // Each clip develops out of static the way an image model removes noise step by step, stays a while, then
 // dissolves into the next. Stir it and it dissolves early; hold still and the fine detail comes in.
 // The quotes grain out and back in on their own timer; picking a quote never changes the clip, and stirring never changes the quote.
-import { createRenderer, MAX_SP, MAX_IP } from './gl.js';
+import { createRenderer, MAX_SP, MAX_IP } from './gl.js?v=2';
 import { rasterText, loadFonts } from './text.js';
 import { g, MONO } from './q/lib.js';
 import { LOOK, isMedia, loadMedia, releaseMedia, motionAt } from './media.js';

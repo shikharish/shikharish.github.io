@@ -65,8 +65,9 @@ html.gl .ink a { border-bottom-color: transparent; }   /* js/text.js draws the u
    (more room below than above), where the eye reads "centred" */
 .stage { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, .8fr) auto minmax(0, 1.2fr); align-items: start; align-content: center; column-gap: calc(var(--pl) * 0.1); padding: 8px var(--pad) calc(20px + 4svh); min-height: calc(100svh - 52px - 52px); }
 
-/* left: who I am (smaller and quieter than the quote) */
-.intro { justify-self: end; width: min(100%, calc(var(--s-lede) * 17)); }
+/* left: who I am + things I've built, stacked inside column 1 so the stage stays a clean 1-row 3-column grid */
+.left { justify-self: end; width: min(100%, calc(var(--s-lede) * 17)); }
+.intro { width: 100%; }
 /* its label mirrors "Quotes I believe in", so the three columns start level with the plate's top edge */
 .who .intro-label { --tone: .55; } .who .lede { --tone: .8; }   /* brightness when drawn by the GPU */
 .intro-label { font: 400 var(--s-qlabel)/var(--hl) var(--label); height: var(--hl); margin: 0 0 var(--hgap); letter-spacing: var(--ls-label); text-transform: var(--tt-label); color: var(--dim); white-space: nowrap; }
@@ -80,13 +81,8 @@ html.boot .top, html.boot .quotes h2, html.boot .intro .hint, html.boot .foot, h
 .hint .touch { display: none; }
 @media (pointer: coarse) { .hint .touch { display: inline; } .hint .mouse { display: none; } }
 
-/* left, under the intro: things he has built. The plate and the quotes span both rows, so the list sits in the
-   empty space below the intro; on phones it follows the picture. */
-.stage { grid-template-rows: auto auto; }
-.intro { grid-column: 1; grid-row: 1; }
-.gen { grid-column: 2; grid-row: 1 / span 2; }
-.quotes { grid-column: 3; grid-row: 1 / span 2; }
-.work { grid-column: 1; grid-row: 2; justify-self: end; align-self: start; width: min(100%, calc(var(--s-lede) * 17)); margin-top: calc(var(--fs) * 2.2); }
+/* left, under the intro: things he has built; on phones (.left uses display: contents) it follows the picture. */
+.work { width: 100%; margin-top: calc(var(--fs) * 2.2); }
 .work h2 { font: 400 var(--s-qlabel)/var(--hl) var(--label); height: var(--hl); margin: 0 0 var(--hgap); letter-spacing: var(--ls-label); text-transform: var(--tt-label); color: var(--dim); white-space: nowrap; }
 .work ul { list-style: none; margin: 0; padding: 0; }
 .work li { position: relative; margin: 0 0 .75em; font: 400 calc(var(--s-lede) * .84)/1.42 var(--voice); color: var(--dim); text-wrap: pretty; }
@@ -143,20 +139,25 @@ html.no-gl .flat { display: block; }
 [data-type="c"] .lede { font-family: var(--sans); letter-spacing: -.01em; }
 [data-type="c"] .cap-d { display: block; margin-top: .7em; font: 400 var(--s-label)/1 var(--mono); letter-spacing: var(--ls-label); text-transform: uppercase; --tone: .92; }
 
+@media (max-width: 1080px) {
+  .intro-label { height: auto; min-height: var(--hl); white-space: normal; }
+}
+
 @media (max-width: 860px) {
   :root { --fs: 13px; --lede: 17px; --pl: calc(100vw - 2 * var(--pad)); --pad: 18px; --ls-label: .1em; --s-lede: 16px; --s-q: calc(var(--lede) * var(--qr) * 0.85); }
   [data-type="b"] { --ls-label: 0; --s-label: calc(var(--fs) * 1.06); }
-  .stage { display: block; padding-top: 18px; }
+  .stage { display: flex; flex-direction: column; padding-top: 18px; }
+  .left { display: contents; }
   .top { display: flex; justify-content: flex-end; }
   .contact { width: auto; }
   .foot { display: block; padding-top: 8px; }
   .foot p { width: auto; margin: 0; white-space: normal; }
-  .intro { width: auto; margin-top: 0; }
+  .intro { order: 1; width: auto; margin-top: 0; }
   .lede { margin-bottom: .6em; }
   .hint { margin-bottom: 20px; text-wrap: balance; }
-  .gen { margin-bottom: 44px; }
+  .gen { order: 2; margin-bottom: 44px; }
   .cap { margin-top: 20px; }
-  .quotes { width: auto; height: auto; padding-bottom: 40px; }
-  .work { width: auto; margin: 0 0 44px; }
+  .work { order: 3; width: auto; margin: 0 0 44px; }
+  .quotes { order: 4; width: auto; height: auto; padding-bottom: 40px; }
   .quote { flex: none; height: calc(var(--s-q) * var(--lh-q) * 6 + var(--s-qlabel) * 2.6); }   /* room for six lines at full size */
 }
