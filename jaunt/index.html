@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-project="jaunt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="jaunt moves a coding-agent session between Claude Code, Codex, Pi, OpenCode, and Antigravity, trimmed to a token budget with no model calls." />
+  <title>jaunt · Shikhar Soni</title>
+  <script>document.documentElement.setAttribute("data-theme", "dark");</script>
+  <style>
+
+    :root {
+      --bg: #F8F8F6;
+      --surface: #EFEFEB;
+      --ink: #111110;
+      --mid: #555550;
+      --faint: #84847C;
+      --rule: #CECEC6;
+      --rule-strong: #111110;
+      --red: #CC1F2D;
+      --red-wash: rgba(204, 31, 45, 0.09);
+      --green: #0F6B3B;
+      --green-wash: rgba(15, 107, 59, 0.09);
+
+      --mono: "Iosevka", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      --lh: 1.5rem;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0E0F0E;
+      --surface: #161816;
+      --ink: #EAEAE4;
+      --mid: #9C9E96;
+      --faint: #676962;
+      --rule: #2A2C29;
+      --rule-strong: #EAEAE4;
+      --red: #FF5563;
+      --red-wash: rgba(255, 85, 99, 0.14);
+      --green: #3CD084;
+      --green-wash: rgba(60, 208, 132, 0.13);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 15px;
+      line-height: var(--lh);
+      font-variant-ligatures: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+    }
+
+    button, input, pre, code {
+      font-family: var(--mono);
+      font-variant-ligatures: none;
+    }
+
+    /* Strict ch-based drafting sheet */
+    .sheet {
+      max-width: 108ch;
+      margin: 0 auto;
+      padding: calc(var(--lh) * 1.5) 3ch calc(var(--lh) * 4);
+    }
+
+    /* Top utility strip */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--lh);
+      font-size: 0.86rem;
+    }
+
+    .topbar-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 2ch;
+    }
+
+    .topbar a, .topbar button {
+      appearance: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--mid);
+      text-decoration: none;
+      cursor: pointer;
+      font-size: inherit;
+    }
+
+    .topbar a:hover, .topbar button:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    /* Technical specification header block */
+    .spec-head {
+      border: 2px solid var(--rule-strong);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 40ch;
+    }
+
+    .spec-title-cell {
+      min-width: 0;
+      padding: calc(var(--lh) * 1.2) 2.5ch;
+      border-right: 1px solid var(--rule-strong);
+    }
+
+    .spec-title {
+      margin: 0;
+      font-size: clamp(2.4rem, 5.4vw, 3.6rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .spec-statement {
+      margin: calc(var(--lh) * 0.7) 0 0;
+      font-size: 1rem;
+      line-height: var(--lh);
+      color: var(--ink);
+      max-width: 52ch;
+    }
+
+    .spec-meta-cell {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: repeat(3, 1fr);
+      font-size: 0.84rem;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5ch;
+      padding: 0 2ch;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .meta-row:last-child { border-bottom: 0; }
+    .meta-k { color: var(--faint); white-space: nowrap; }
+    .meta-v { color: var(--ink); font-weight: 600; text-align: right; white-space: nowrap; }
+
+    /* Interactive Proof Sheet */
+    .proof {
+      margin-top: calc(var(--lh) * 1.75);
+      border: 2px solid var(--rule-strong);
+    }
+
+    .proof-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: stretch;
+      border-bottom: 1px solid var(--rule-strong);
+      background: var(--surface);
+    }
+
+    .ctrl-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+    }
+
+    .ctrl-prefix {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 1.5ch;
+      font-size: 0.8rem;
+      color: var(--faint);
+      border-right: 1px solid var(--rule);
+    }
+
+    .cell-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--rule);
+      padding: calc(var(--lh) * 0.4) 1.8ch;
+      font-size: 0.85rem;
+      color: var(--mid);
+      cursor: pointer;
+    }
+
+    .cell-btn:hover {
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .cell-btn.is-active {
+      background: var(--ink);
+      color: var(--bg);
+      font-weight: 700;
+    }
+
+    .ctrl-strip.is-right .cell-btn {
+      border-right: 0;
+      border-left: 1px solid var(--rule);
+    }
+
+    .ctrl-strip.is-right .cell-btn.is-active.is-raw {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
+    .ctrl-strip.is-right .cell-btn.is-active.is-compact {
+      background: var(--green);
+      color: #FFFFFF;
+    }
+
+    .proof-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .proof-pane {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .proof-pane:first-child {
+      border-right: 1px solid var(--rule-strong);
+    }
+
+    .pane-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1.5ch;
+      padding: calc(var(--lh) * 0.3) 2ch;
+      border-bottom: 1px solid var(--rule);
+      font-size: 0.8rem;
+      color: var(--faint);
+    }
+
+    .pane-bar strong {
+      color: var(--ink);
+      font-weight: 600;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pane-bar span {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .code-area {
+      margin: 0;
+      padding: calc(var(--lh) * 0.85) 2ch;
+      font-size: 0.84rem;
+      line-height: calc(var(--lh) * 1.12);
+      overflow-x: auto;
+      max-width: 100%;
+      flex: 1;
+    }
+
+    .code-area.is-out {
+      font-size: 0.82rem;
+      line-height: calc(var(--lh) * 1.04);
+      color: var(--ink);
+    }
+
+    .cl {
+      display: grid;
+      grid-template-columns: 2ch 6ch minmax(0, 1fr) 9.5ch;
+      gap: 0.8ch;
+      white-space: pre;
+      padding: 0 1ch;
+      margin: 0 -1ch;
+    }
+
+    .cl-sign {
+      user-select: none;
+      font-weight: 700;
+    }
+
+    .cl-tag {
+      color: var(--faint);
+      user-select: none;
+    }
+
+    .cl-body {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cl-tok {
+      color: var(--faint);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .cl.is-cut { color: var(--faint); }
+    .cl.is-cut .cl-sign { color: var(--red); }
+
+    .cut-txt {
+      text-decoration: line-through;
+      text-decoration-color: var(--red);
+      text-decoration-thickness: 1.5px;
+    }
+
+    .cl.is-bloat {
+      background: var(--red-wash);
+      color: var(--red);
+      font-weight: 600;
+    }
+    .cl.is-bloat .cl-tag,
+    .cl.is-bloat .cl-tok { color: var(--red); }
+
+    .cl.is-keep-plain .cl-sign { color: var(--green); }
+
+    .cl.is-kept {
+      background: var(--green-wash);
+      color: var(--green);
+      font-weight: 700;
+    }
+    .cl.is-kept .cl-tag,
+    .cl.is-kept .cl-tok { color: var(--green); }
+
+    .cl.is-missing { color: var(--faint); }
+
+    .out-line { display: block; white-space: pre; }
+    .out-dim { color: var(--faint); }
+    .out-key { color: var(--mid); }
+    .out-hi  { color: var(--green); font-weight: 600; }
+    .out-bad { color: var(--red); font-weight: 600; }
+
+    /* Verdict band pinned cleanly inside right pane */
+    .verdict {
+      border-top: 1px solid var(--rule-strong);
+      padding: calc(var(--lh) * 0.85) 2ch;
+    }
+    .verdict.is-raw { background: var(--red-wash); }
+    .verdict.is-compact { background: var(--green-wash); }
+
+    .verdict-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1.5ch;
+      flex-wrap: wrap;
+    }
+
+    .verdict-word {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+    .verdict.is-raw .verdict-word { color: var(--red); }
+    .verdict.is-compact .verdict-word { color: var(--green); }
+
+    .verdict-stat {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .verdict-note {
+      margin: calc(var(--lh) * 0.45) 0 0;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .verdict-note code { font-weight: 700; }
+
+    /* Section headings */
+    .sec {
+      margin-top: calc(var(--lh) * 2);
+    }
+
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 2ch;
+      margin-bottom: calc(var(--lh) * 0.5);
+      flex-wrap: wrap;
+    }
+
+    .sec-head h2 {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .sec-head span {
+      color: var(--faint);
+      font-size: 0.8rem;
+    }
+
+    /* Real-world fork/compare case study box */
+    .case-box {
+      border-top: 2px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .case-col {
+      min-width: 0;
+      padding: calc(var(--lh) * 0.85) 2ch;
+    }
+
+    .case-col:first-child {
+      padding-left: 0;
+      border-right: 1px solid var(--rule);
+    }
+
+    .case-col:last-child {
+      padding-right: 0;
+    }
+
+    .case-label {
+      font-size: 0.8rem;
+      color: var(--faint);
+      margin-bottom: calc(var(--lh) * 0.35);
+    }
+
+    .case-label strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .case-trace {
+      margin: 0;
+      font-size: 0.82rem;
+      line-height: calc(var(--lh) * 1.05);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .case-note {
+      margin: calc(var(--lh) * 0.5) 0 0;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--mid);
+    }
+
+    .case-note strong { color: var(--ink); }
+
+    /* Honest benchmark tables */
+    .bench-wrap {
+      border-top: 2px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+    }
+
+    .bench-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .bench-pane {
+      min-width: 0;
+      padding: calc(var(--lh) * 0.8) 2ch;
+    }
+
+    .bench-pane:first-child {
+      padding-left: 0;
+      border-right: 1px solid var(--rule);
+    }
+
+    .bench-pane:last-child {
+      padding-right: 0;
+    }
+
+    .bench-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin: 0 0 calc(var(--lh) * 0.45);
+      display: flex;
+      justify-content: space-between;
+      gap: 1ch;
+    }
+
+    .bench-title span {
+      color: var(--faint);
+      font-weight: 400;
+      font-size: 0.78rem;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      line-height: 1.45;
+    }
+
+    .spec-table th,
+    .spec-table td {
+      padding: calc(var(--lh) * 0.22) 0.75ch;
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .spec-table th:first-child,
+    .spec-table td:first-child { padding-left: 0; }
+
+    .spec-table th:last-child,
+    .spec-table td:last-child { padding-right: 0; }
+
+    .spec-table th {
+      color: var(--faint);
+      font-weight: 600;
+      border-bottom: 1px solid var(--rule-strong);
+    }
+
+    .spec-table tr:last-child td { border-bottom: 0; }
+    .spec-table .num { text-align: right; }
+    .spec-table .good { color: var(--green); font-weight: 700; }
+    .spec-table .bad  { color: var(--red); font-weight: 600; }
+    .spec-table .dim  { color: var(--faint); }
+
+    .table-scroll {
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .honest-bar {
+      border-top: 1px solid var(--rule);
+      padding: calc(var(--lh) * 0.6) 0;
+      font-size: 0.83rem;
+      line-height: 1.5;
+      color: var(--mid);
+    }
+
+    .honest-bar strong { color: var(--ink); }
+
+    /* Three flush hairline columns */
+    .spec-grid {
+      margin-top: calc(var(--lh) * 2);
+      border-top: 1px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .spec-cell {
+      min-width: 0;
+      padding: var(--lh) 2ch;
+    }
+
+    .spec-cell + .spec-cell {
+      border-left: 1px solid var(--rule);
+    }
+
+    .spec-cell:first-child { padding-left: 0; }
+    .spec-cell:last-child { padding-right: 0; }
+
+    .spec-cell h2 {
+      margin: 0 0 calc(var(--lh) * 0.35);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .spec-cell p {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--mid);
+    }
+
+    /* Commands table — click any row to copy */
+    .cmd-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 2px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+    }
+
+    .cmd-list li { border-bottom: 1px solid var(--rule); }
+    .cmd-list li:last-child { border-bottom: 0; }
+
+    .cmd-row {
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      border: 0;
+      padding: calc(var(--lh) * 0.42) 1ch;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 2ch;
+      align-items: baseline;
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink);
+      font-size: 0.88rem;
+    }
+
+    .cmd-row > span:first-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .cmd-row:hover { background: var(--surface); }
+
+    .cmd-prompt {
+      color: var(--faint);
+      margin-right: 1ch;
+      user-select: none;
+    }
+
+    .cmd-desc {
+      color: var(--faint);
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .cmd-row.is-copied .cmd-desc {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    @media (max-width: 860px) {
+      .sheet { padding: var(--lh) 2ch calc(var(--lh) * 3); }
+      .spec-head { grid-template-columns: 1fr; }
+      .spec-title-cell { border-right: 0; border-bottom: 1px solid var(--rule-strong); }
+      .meta-row { padding: calc(var(--lh) * 0.35) 2ch; flex-wrap: wrap; }
+      .meta-v { white-space: normal; text-align: left; }
+      .proof-toolbar { flex-direction: column; }
+      .ctrl-strip.is-right { border-top: 1px solid var(--rule); }
+      .ctrl-strip.is-right .cell-btn { border-left: 0; border-right: 1px solid var(--rule); }
+      .proof-body { grid-template-columns: 1fr; }
+      .proof-pane:first-child { border-right: 0; border-bottom: 1px solid var(--rule-strong); }
+      .cl { grid-template-columns: 2ch 5.5ch minmax(0, 1fr) auto; }
+      .case-box, .bench-split { grid-template-columns: 1fr; }
+      .case-col, .bench-pane { padding: calc(var(--lh) * 0.75) 0; }
+      .case-col:first-child, .bench-pane:first-child { border-right: 0; border-bottom: 1px solid var(--rule); }
+      .spec-grid { grid-template-columns: 1fr; }
+      .spec-cell { padding: var(--lh) 0; }
+      .spec-cell + .spec-cell { border-left: 0; border-top: 1px solid var(--rule); }
+      .cmd-row { grid-template-columns: 1fr; gap: 0.25rem; }
+      .cmd-desc { white-space: normal; }
+    }
+  </style>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="jaunt">
+<meta property="og:description" content="Moves a coding agent's session to another agent, unsaved changes included.">
+<meta property="og:url" content="https://shikharsoni.com/jaunt/">
+<link rel="canonical" href="https://shikharsoni.com/jaunt/">
+<link rel="stylesheet" href="/projects.css">
+<script type="module" src="/bg.js"></script>
+</head>
+<body>
+  <main class="sheet">
+    <nav class="topbar">
+      <a href="/">&larr; Shikhar Soni</a>
+      <span class="topbar-right">
+        <a href="https://github.com/shikharish/jaunt">github</a>
+        <button type="button" id="theme-toggle">[dark]</button>
+      </span>
+    </nav>
+
+    <header class="spec-head">
+      <div class="spec-title-cell">
+        <h1 class="spec-title">jaunt</h1>
+        <p class="spec-statement">
+          Compacts a coding agent's on-disk session log, attaches your dirty git diff, and writes a native resumable session for another harness.
+        </p>
+      </div>
+      <div class="spec-meta-cell">
+        <div class="meta-row"><span class="meta-k">targets</span><span class="meta-v">claude, codex, pi, opencode, agy</span></div>
+        <div class="meta-row"><span class="meta-k">compactor</span><span class="meta-v">local rules, zero llm calls</span></div>
+        <div class="meta-row"><span class="meta-k">parallel</span><span class="meta-v">dirty git worktrees + diff</span></div>
+      </div>
+    </header>
+
+    <section class="proof" aria-label="Interactive session teleport example">
+      <div class="proof-toolbar">
+        <div class="ctrl-strip" id="target-tabs" role="tablist" aria-label="Choose target harness">
+          <span class="ctrl-prefix">to</span>
+          <button type="button" class="cell-btn is-active" data-target="codex">codex</button>
+          <button type="button" class="cell-btn" data-target="pi">pi</button>
+          <button type="button" class="cell-btn" data-target="opencode">opencode</button>
+          <button type="button" class="cell-btn" data-target="agy">agy</button>
+        </div>
+        <div class="ctrl-strip is-right" id="mode-tabs" role="group" aria-label="Choose conversion mode">
+          <button type="button" class="cell-btn" data-mode="raw">raw copy</button>
+          <button type="button" class="cell-btn is-active is-compact" data-mode="compact">jaunt compact</button>
+        </div>
+      </div>
+
+      <div class="proof-body">
+        <div class="proof-pane">
+          <div class="pane-bar">
+            <strong>claude-code · cc-7f3a91c0.jsonl</strong>
+            <span>16 turns · 55,519 tok</span>
+          </div>
+          <pre class="code-area" id="src-log"></pre>
+        </div>
+
+        <div class="proof-pane">
+          <div class="pane-bar">
+            <strong id="out-file">~/.codex/.../rollout-9aac97b9.jsonl</strong>
+            <span id="out-meta">31.4 KB</span>
+          </div>
+          <pre class="code-area is-out" id="out-code"></pre>
+          <div class="verdict is-compact" id="verdict">
+            <div class="verdict-head">
+              <span class="verdict-word" id="verdict-word">7,849 TOK</span>
+              <span class="verdict-stat" id="verdict-stat">-85.9% · 9 ms · 9/9 facts</span>
+            </div>
+            <p class="verdict-note" id="verdict-note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" aria-label="Real-world dirty-worktree race">
+      <div class="sec-head">
+        <h2>Real-world run: dirty Rust repo fork and parallel cargo test</h2>
+        <span>verified on jaunt's own Rust codebase</span>
+      </div>
+      <div class="case-box">
+        <div class="case-col">
+          <div class="case-label"><strong>1. Mid-bug checkpoint</strong> · uncommitted edit breaks unit test</div>
+          <pre class="case-trace"><span class="out-dim">$ git status -s</span>
+ M src/ir.rs   <span class="out-dim">(breaks harness_aliases_parse_cleanly)</span>
+
+<span class="out-dim">$ jaunt fork codex pi</span>
+<span class="out-hi">JAUNT FORK READY  (87 ms)</span>
+  carried dirty src/ir.rs into BOTH worktrees:
+  [A] .jaunt/worktrees/.../codex  + codex rollout
+  [B] .jaunt/worktrees/.../pi     + pi v3 session</pre>
+          <p class="case-note">No <code>git stash</code> needed. <code>.jaunt/</code> is excluded via <code>.git/info/exclude</code>, so primary <code>git status</code> stays untouched.</p>
+        </div>
+        <div class="case-col">
+          <div class="case-label"><strong>2. Parallel test + apply</strong> · isolated <code>CARGO_TARGET_DIR</code></div>
+          <pre class="case-trace"><span class="out-dim">$ jaunt compare --test-cmd "cargo test --lib"</span>
+  [A] codex   +1 / -1   <span class="out-hi">PASS (7.3 s)</span>
+  [B] pi      +1 / -1   <span class="out-bad">FAIL exit 101 (7.8 s)</span>
+  <span class="out-hi">WINNER: codex</span>
+
+<span class="out-dim">$ jaunt compare --apply codex --cleanup</span>
+  patched primary repo · removed 2 worktrees &amp; branches
+  primary <span class="out-hi">cargo test --lib: 7 passed; 0 failed</span></pre>
+          <p class="case-note">Each slot gets its own <code>CARGO_TARGET_DIR</code> when set in the environment, preventing parallel builds from clobbering test binaries.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" aria-label="Measured benchmark results">
+      <div class="sec-head">
+        <h2>Measured results</h2>
+        <span><a href="https://github.com/shikharish/jaunt/blob/main/benchmarks/REPORT.md" style="color:inherit;">benchmarks/REPORT.md</a> · sessions not used for tuning</span>
+      </div>
+      <div class="bench-wrap">
+        <div class="bench-split">
+          <div class="bench-pane">
+            <h3 class="bench-title">Can a new model continue? <span>blind grading · 3 runs</span></h3>
+            <div class="table-scroll">
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>handoff</th>
+                    <th class="num">coding</th>
+                    <th class="num">research</th>
+                    <th class="num">cost</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>jaunt</strong></td>
+                    <td class="num good">81%</td>
+                    <td class="num good">71%</td>
+                    <td class="num">7-8 ms</td>
+                  </tr>
+                  <tr>
+                    <td>opus summary</td>
+                    <td class="num">85%</td>
+                    <td class="num">73%</td>
+                    <td class="num dim">14-21 s</td>
+                  </tr>
+                  <tr>
+                    <td>newest part</td>
+                    <td class="num">81%</td>
+                    <td class="num">69%</td>
+                    <td class="num">0 ms</td>
+                  </tr>
+                  <tr>
+                    <td class="dim">jaunt before</td>
+                    <td class="num bad">61%</td>
+                    <td class="num bad">61%</td>
+                    <td class="num dim">8 ms</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bench-pane">
+            <h3 class="bench-title">Real tools open jaunt's files <span>9 facts checked</span></h3>
+            <div class="table-scroll">
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>tool</th>
+                    <th class="num">opens</th>
+                    <th class="num">facts sent</th>
+                    <th class="num">reads back</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>claude code 2.1.337</td>
+                    <td class="num good">yes</td>
+                    <td class="num good">9/9</td>
+                    <td class="num good">yes</td>
+                  </tr>
+                  <tr>
+                    <td>codex 0.174.0</td>
+                    <td class="num good">yes</td>
+                    <td class="num good">9/9</td>
+                    <td class="num good">yes</td>
+                  </tr>
+                  <tr>
+                    <td>opencode 1.19.6</td>
+                    <td class="num good">import</td>
+                    <td class="num good">9/9</td>
+                    <td class="num good">export</td>
+                  </tr>
+                  <tr>
+                    <td>pi 1.8.0</td>
+                    <td class="num good">yes</td>
+                    <td class="num good">9/9</td>
+                    <td class="num good">yes</td>
+                  </tr>
+                  <tr>
+                    <td>antigravity</td>
+                    <td class="num bad">new chat</td>
+                    <td class="num">9/9</td>
+                    <td class="num good">yes</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="honest-bar">
+          <strong>How to read this:</strong> Left: 6 fresh coding sessions cut to 2,000 tokens and 13 real Antigravity sessions cut to 8,000; Opus writes and grades the questions, Sonnet answers; jaunt, newest part, and Opus summary are all within noise (Opus summary uses ~1.0–1.4k tokens at 14–21 s; jaunt runs locally in 7–8 ms). Finishing the job: a Sonnet agent stopped mid-task in 10 small repos (3.5–8.8k tokens) finished 20/20 with jaunt or any full-history handoff vs 9/20 for last message only. Against other converters on a 17 MB session, jaunt carried 8/8 facts in 25–26k total tokens (12k budget + CLI prompt overhead), where full-copy tools sent 159–225k (ctxmv sent 13k on Codex→Claude, 7/8 on Claude→Codex). Robustness: 372/372 real sessions loaded across 4 tools under strict mock API rules, and 0 crashes in 60,000 mutated sessions. Antigravity stores chats in SQLite, so jaunt starts a new chat there.
+        </div>
+      </div>
+    </section>
+
+    <section class="spec-grid">
+      <div class="spec-cell">
+        <h2>Budgeted local compaction</h2>
+        <p>Writes a short header (goal, changed files, live errors, decisions, where the session stopped, git diff), then fills the rest of <span style="white-space:nowrap">--budget</span> with the newest turns, each tool call kept with its result.</p>
+      </div>
+      <div class="spec-cell">
+        <h2>Five tools, four native targets</h2>
+        <p>Reads and writes the session files of Claude Code, Codex, Pi and OpenCode, each checked against the real CLI. Antigravity sessions are read; for Antigravity as a target jaunt writes a handoff that starts a new chat.</p>
+      </div>
+      <div class="spec-cell">
+        <h2>Dirty-worktree model races</h2>
+        <p><span style="white-space:nowrap">jaunt fork</span> creates two git worktrees carrying staged, unstaged, binary, and untracked edits into both. <span style="white-space:nowrap">jaunt compare</span> runs tests in parallel and applies the winner.</p>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head">
+        <h2>Usage</h2>
+        <span>click a line to copy</span>
+      </div>
+      <ul class="cmd-list">
+        <li>
+          <button type="button" class="cmd-row" data-cmd="curl -fsSL https://raw.githubusercontent.com/shikharish/jaunt/main/install.sh | sh">
+            <span><span class="cmd-prompt">$</span>curl -fsSL https://raw.githubusercontent.com/shikharish/jaunt/main/install.sh | sh</span>
+            <span class="cmd-desc">install (macOS &amp; Linux, no Rust)</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cmd-row" data-cmd="curl -fsSL https://raw.githubusercontent.com/shikharish/jaunt/main/install.sh | sh -s -- --with-skill">
+            <span><span class="cmd-prompt">$</span>curl -fsSL https://raw.githubusercontent.com/shikharish/jaunt/main/install.sh | sh -s -- --with-skill</span>
+            <span class="cmd-desc">install binary + agent skill</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cmd-row" data-cmd="jaunt doctor">
+            <span><span class="cmd-prompt">$</span>jaunt doctor</span>
+            <span class="cmd-desc">check tools and session folders</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cmd-row" data-cmd="jaunt to codex --budget 8000">
+            <span><span class="cmd-prompt">$</span>jaunt to codex --budget 8000</span>
+            <span class="cmd-desc">cut to budget, write codex session</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cmd-row" data-cmd="jaunt to markdown -o - | pbcopy">
+            <span><span class="cmd-prompt">$</span>jaunt to markdown -o - | pbcopy</span>
+            <span class="cmd-desc">copy markdown handoff to clipboard</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cmd-row" data-cmd="jaunt fork codex pi">
+            <span><span class="cmd-prompt">$</span>jaunt fork codex pi</span>
+            <span class="cmd-desc">fork two dirty worktrees</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cmd-row" data-cmd='jaunt compare --test-cmd "cargo test" --apply auto --cleanup'>
+            <span><span class="cmd-prompt">$</span>jaunt compare --test-cmd "cargo test" --apply auto --cleanup</span>
+            <span class="cmd-desc">test both, apply winner, clean up</span>
+          </button>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const SOURCE_ITEMS = [
+        { kind: "bloat", tag: "sys",   body: "system prompt rules",               tok: "4,026 tok" },
+        { kind: "plain", tag: "user",  body: "Refactor src/router.rs to ArcSwap", tok: "34 tok" },
+        { kind: "bloat", tag: "think", body: "7 reasoning blocks",                tok: "6,678 tok" },
+        { kind: "bloat", tag: "read",  body: "src/router.rs L1-260 (6 dumps)",    tok: "27,630 tok" },
+        { kind: "bloat", tag: "grep",  body: '"Mutex" call sites (6 dumps)',      tok: "16,080 tok" },
+        { kind: "plain", tag: "plan",  body: "assistant plan, decisions, 2 TODOs",tok: "175 tok" },
+        { kind: "plain", tag: "edit",  body: "Edit src/router.rs",                tok: "20 tok" },
+        { kind: "bloat", tag: "bash",  body: "Compiling crate_001..095 (noise)",  tok: "700 tok" },
+        { kind: "focus", tag: "err",   body: "error[E0382] self.table (exit 101)",tok: "176 tok" },
+        { kind: "git",   tag: "git",   body: "dirty diff on src/router.rs",       tok: "+532 B" }
+      ];
+
+      const TARGETS = {
+        codex: {
+          name: "Codex",
+          file: "~/.codex/.../rollout-63b3d6e3.jsonl",
+          compactSize: "31.2 KB · jsonl",
+          rawSize: "197 KB · jsonl",
+          jauntMs: "9 ms",
+          resume: "codex resume 63b3d6e3-1e27",
+          compactLines: [
+            { cls: "out-dim", txt: '{"type":"session_meta","payload":{"id":"63b3d6e3",' },
+            { cls: "out-dim", txt: '  "cwd":"/repo/router","git":{"branch":"feat/.."}}}' },
+            { cls: "out-key", txt: '{"type":"response_item","payload":{"role":"user",' },
+            { cls: "out-hi",  txt: '  "text":"# [JAUNT HANDOFF] Session Checkpoint' },
+            { cls: "",        txt: '   Goal: Refactor src/router.rs to ArcSwap' },
+            { cls: "",        txt: '   Ledger: src/router.rs [L1-260] (6x folded)' },
+            { cls: "out-hi",  txt: '   Error: cargo test (101) -> E0382 self.table' },
+            { cls: "out-hi",  txt: '   Dirty diff: +532 B on src/router.rs"}}' }
+          ],
+          rawLines: [
+            { cls: "out-dim", txt: '{"type":"session_meta","payload":{"id":"raw-01"}}' },
+            { cls: "out-bad", txt: '{"role":"developer","text":"<4,026 tok prompt>"}' },
+            { cls: "out-bad", txt: '{"type":"reasoning","text":"<6,678 tok old>"}' },
+            { cls: "out-bad", txt: '{"type":"function_call_output","output":' },
+            { cls: "out-bad", txt: '  "<1,080 lines duplicate Read: 27,630 tok>"}' },
+            { cls: "out-bad", txt: '{"type":"function_call_output","output":' },
+            { cls: "out-bad", txt: '  "<660 lines stale Grep: 16,080 tok>"}' },
+            { cls: "out-bad", txt: '// dirty git diff on src/router.rs: OMITTED' }
+          ]
+        },
+        pi: {
+          name: "Pi",
+          file: "~/.pi/agent/sessions/.../8fd84faf.jsonl",
+          compactSize: "33.4 KB · jsonl",
+          rawSize: "205 KB · jsonl v3",
+          jauntMs: "10 ms",
+          resume: "pi --session ~/.pi/.../8fd84faf.jsonl",
+          compactLines: [
+            { cls: "out-dim", txt: '{"type":"session","version":3,"id":"8fd84faf",' },
+            { cls: "out-dim", txt: '  "cwd":"/repo/router"}' },
+            { cls: "out-key", txt: '{"type":"message","message":{"role":"user",' },
+            { cls: "out-hi",  txt: '  "content":[{"text":"# [JAUNT HANDOFF]' },
+            { cls: "",        txt: '   Goal: Refactor src/router.rs to ArcSwap' },
+            { cls: "",        txt: '   Ledger: src/router.rs [L1-260] (6x folded)' },
+            { cls: "out-hi",  txt: '   Error: cargo test (101) -> E0382 self.table' },
+            { cls: "out-hi",  txt: '   Dirty diff: +532 B on src/router.rs"}]}}' }
+          ],
+          rawLines: [
+            { cls: "out-dim", txt: '{"type":"session","version":3,"id":"raw-01"}' },
+            { cls: "out-bad", txt: '{"role":"system","content":"<4,026 tok prompt>"}' },
+            { cls: "out-bad", txt: '{"role":"assistant","content":[{"type":"thinking",' },
+            { cls: "out-bad", txt: '  "thinking":"<6,678 tok stale thinking>"}]}' },
+            { cls: "out-bad", txt: '{"role":"toolResult","toolName":"Read",' },
+            { cls: "out-bad", txt: '  "content":"<1,080 lines: 27,630 tok>"}' },
+            { cls: "out-bad", txt: '{"role":"toolResult","toolName":"Grep",' },
+            { cls: "out-bad", txt: '  "content":"<660 lines: 16,080 tok>"} // no diff' }
+          ]
+        },
+        opencode: {
+          name: "OpenCode",
+          file: "~/.local/share/opencode/.../ses_daa2.json",
+          compactSize: "66.5 KB · json",
+          rawSize: "197 KB · json",
+          jauntMs: "25 ms",
+          resume: "opencode import ses_daa2.json && opencode -s ses_daa2",
+          compactLines: [
+            { cls: "out-dim", txt: '{"info":{"id":"ses_daa2","directory":"/repo/router",' },
+            { cls: "out-dim", txt: '  "gitBranch":"feat/lockfree-router"},' },
+            { cls: "out-key", txt: ' "messages":[{"info":{"role":"user"},' },
+            { cls: "out-hi",  txt: '  "parts":[{"type":"text","text":"# [JAUNT HANDOFF]' },
+            { cls: "",        txt: '   Goal: Refactor src/router.rs to ArcSwap' },
+            { cls: "",        txt: '   Ledger: src/router.rs [L1-260] (6x folded)' },
+            { cls: "out-hi",  txt: '   Error: cargo test (101) -> E0382 self.table' },
+            { cls: "out-hi",  txt: '   Dirty diff: +532 B on src/router.rs"}]}]}' }
+          ],
+          rawLines: [
+            { cls: "out-dim", txt: '{"info":{"id":"ses_raw1","directory":"/repo"},' },
+            { cls: "out-bad", txt: ' "messages":[{"role":"system","text":"4,026 tok"},' },
+            { cls: "out-bad", txt: '  {"type":"reasoning","text":"<6,678 tok old>"},' },
+            { cls: "out-bad", txt: '  {"type":"tool","tool":"read","state":' },
+            { cls: "out-bad", txt: '   {"output":"<1,080 lines: 27,630 tok>"}},' },
+            { cls: "out-bad", txt: '  {"type":"tool","tool":"grep","state":' },
+            { cls: "out-bad", txt: '   {"output":"<660 lines: 16,080 tok>"}}]}' },
+            { cls: "out-bad", txt: '// dirty git diff on src/router.rs: OMITTED' }
+          ]
+        },
+        agy: {
+          name: "Antigravity",
+          file: "~/.gemini/.../767c0b4b/jaunt-handoff.md",
+          compactSize: "25.9 KB · markdown",
+          rawSize: "197 KB · jsonl",
+          jauntMs: "8 ms",
+          resume: 'agy -i "Read jaunt-handoff.md and continue from its last turn."',
+          compactLines: [
+            { cls: "out-hi",  txt: '# [JAUNT HANDOFF] Session Checkpoint' },
+            { cls: "out-key", txt: '## Current Goal' },
+            { cls: "",        txt: 'Refactor src/router.rs from Mutex to ArcSwap' },
+            { cls: "out-key", txt: '## Failing Commands & Errors' },
+            { cls: "out-hi",  txt: 'cargo test (exit 101): error[E0382] self.table' },
+            { cls: "out-key", txt: '## Where It Stopped' },
+            { cls: "",        txt: 'Last tool call: cargo test --workspace -> FAILED' },
+            { cls: "out-dim", txt: '// agy stores chats in SQLite; jaunt starts a new one' }
+          ],
+          rawLines: [
+            { cls: "out-dim", txt: '{"step_index":0,"type":"SYSTEM_MESSAGE",' },
+            { cls: "out-bad", txt: '  "content":"<4,026 tok claude system prompt>"}' },
+            { cls: "out-bad", txt: '{"step_index":2,"type":"PLANNER_RESPONSE",' },
+            { cls: "out-bad", txt: '  "thinking":"<6,678 tok stale thinking>"}' },
+            { cls: "out-bad", txt: '{"step_index":3,"type":"GENERIC","tool":"Read",' },
+            { cls: "out-bad", txt: '  "content":"<1,080 lines: 27,630 tok>"}' },
+            { cls: "out-bad", txt: '{"step_index":4,"type":"GENERIC","tool":"Grep",' },
+            { cls: "out-bad", txt: '  "content":"<660 lines: 16,080 tok>"} // no diff' }
+          ]
+        }
+      };
+
+      let targetKey = "codex";
+      let modeKey = "compact";
+
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function render() {
+        const t = TARGETS[targetKey];
+        const isCompact = modeKey === "compact";
+
+        document.getElementById("src-log").innerHTML = SOURCE_ITEMS.map((item) => {
+          if (item.kind === "bloat") {
+            if (isCompact) {
+              return (
+                '<span class="cl is-cut">' +
+                '<span class="cl-sign">-</span>' +
+                '<span class="cl-tag">' + esc(item.tag) + '</span>' +
+                '<span class="cl-body"><span class="cut-txt">' + esc(item.body) + '</span></span>' +
+                '<span class="cl-tok">' + esc(item.tok) + '</span>' +
+                '</span>'
+              );
+            }
+            return (
+              '<span class="cl is-bloat">' +
+              '<span class="cl-sign">!</span>' +
+              '<span class="cl-tag">' + esc(item.tag) + '</span>' +
+              '<span class="cl-body">' + esc(item.body) + '</span>' +
+              '<span class="cl-tok">' + esc(item.tok) + '</span>' +
+              '</span>'
+            );
+          }
+
+          if (item.kind === "git") {
+            if (isCompact) {
+              return (
+                '<span class="cl is-kept">' +
+                '<span class="cl-sign">+</span>' +
+                '<span class="cl-tag">' + esc(item.tag) + '</span>' +
+                '<span class="cl-body">' + esc(item.body) + '</span>' +
+                '<span class="cl-tok">' + esc(item.tok) + '</span>' +
+                '</span>'
+              );
+            }
+            return (
+              '<span class="cl is-missing">' +
+              '<span class="cl-sign"> </span>' +
+              '<span class="cl-tag">' + esc(item.tag) + '</span>' +
+              '<span class="cl-body">dirty git diff (not attached)</span>' +
+              '<span class="cl-tok">0 B</span>' +
+              '</span>'
+            );
+          }
+
+          if (item.kind === "focus") {
+            return (
+              '<span class="cl' + (isCompact ? ' is-kept' : '') + '">' +
+              '<span class="cl-sign">' + (isCompact ? '+' : ' ') + '</span>' +
+              '<span class="cl-tag">' + esc(item.tag) + '</span>' +
+              '<span class="cl-body">' + esc(item.body) + '</span>' +
+              '<span class="cl-tok">' + esc(item.tok) + '</span>' +
+              '</span>'
+            );
+          }
+
+          return (
+            '<span class="cl' + (isCompact ? ' is-keep-plain' : '') + '">' +
+            '<span class="cl-sign">' + (isCompact ? '+' : ' ') + '</span>' +
+            '<span class="cl-tag">' + esc(item.tag) + '</span>' +
+            '<span class="cl-body">' + esc(item.body) + '</span>' +
+            '<span class="cl-tok">' + esc(item.tok) + '</span>' +
+            '</span>'
+          );
+        }).join("");
+
+        document.getElementById("out-file").textContent = t.file;
+        document.getElementById("out-meta").textContent = isCompact ? t.compactSize : t.rawSize;
+
+        const lines = isCompact ? t.compactLines : t.rawLines;
+        document.getElementById("out-code").innerHTML = lines.map((l) =>
+          '<span class="out-line' + (l.cls ? ' ' + l.cls : '') + '">' + esc(l.txt) + '</span>'
+        ).join("");
+
+        const v = document.getElementById("verdict");
+        v.className = "verdict " + (isCompact ? "is-compact" : "is-raw");
+        document.getElementById("verdict-word").textContent = isCompact ? "7,849 TOK" : "55,519 TOK";
+        document.getElementById("verdict-stat").textContent = isCompact
+          ? "-85.9% · " + t.jauntMs + " · 9/9 facts"
+          : "0% stripped · no git diff";
+        document.getElementById("verdict-note").innerHTML = isCompact
+          ? "Resume with <code>" + esc(t.resume) + "</code>. Keeps the structured header, dirty diff, and recent turns inside an 8k budget."
+          : "Raw conversion copies 43,710 tokens of old Read/Grep dumps and 6,678 tokens of thinking into " + esc(t.name) + " and drops dirty edits.";
+
+        document.getElementById("target-tabs").querySelectorAll("button").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.target === targetKey);
+        });
+        document.getElementById("mode-tabs").querySelectorAll("button").forEach((b) => {
+          const active = b.dataset.mode === modeKey;
+          b.className = "cell-btn" + (active ? (b.dataset.mode === "raw" ? " is-active is-raw" : " is-active is-compact") : "");
+        });
+      }
+
+      document.getElementById("target-tabs").querySelectorAll("button").forEach((b) => {
+        b.addEventListener("click", () => { targetKey = b.dataset.target; render(); });
+      });
+
+      document.getElementById("mode-tabs").querySelectorAll("button").forEach((b) => {
+        b.addEventListener("click", () => { modeKey = b.dataset.mode; render(); });
+      });
+
+      document.querySelectorAll(".cmd-row").forEach((btn) => {
+        const desc = btn.querySelector(".cmd-desc");
+        const orig = desc.textContent;
+        btn.addEventListener("click", () => {
+          navigator.clipboard.writeText(btn.dataset.cmd).then(() => {
+            btn.classList.add("is-copied");
+            desc.textContent = "copied";
+            setTimeout(() => {
+              btn.classList.remove("is-copied");
+              desc.textContent = orig;
+            }, 1100);
+          });
+        });
+      });
+
+      const themeBtn = document.getElementById("theme-toggle");
+      function syncTheme() {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        themeBtn.textContent = dark ? "[light]" : "[dark]";
+      }
+      function toggleTheme() {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        if (dark) {
+          document.documentElement.removeAttribute("data-theme");
+          localStorage.setItem("docs-theme", "light");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          localStorage.setItem("docs-theme", "dark");
+        }
+        syncTheme();
+      }
+      themeBtn.addEventListener("click", toggleTheme);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "d" && !e.metaKey && !e.ctrlKey && !e.altKey) toggleTheme();
+      });
+      syncTheme();
+
+      render();
+    })();
+  </script>
+</body>
+</html>

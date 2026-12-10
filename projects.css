@@ -1,0 +1,41 @@
+/* Project demo pages (/<project>/): the docs-site demos reskinned to the home page.
+   Same night background, warm ink, grain, and type: Instrument Serif for the project's name,
+   Geist for its one-line statement, Geist Mono for everything the demo shows. */
+@font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono-wght.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/fonts/geist-wght.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/instrument-serif.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("/fonts/instrument-serif-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0b12; --surface: #12121a;
+  --ink: #e8e4da; --mid: #bdb8ae; --faint: #8f8b84;
+  --rule: #24232a; --rule-strong: #4a4843;
+  --red: #e3897d; --red-wash: rgba(227, 137, 125, 0.1);
+  --green: #a7d3ae; --green-wash: rgba(167, 211, 174, 0.08);
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+html { background: var(--bg); }
+body { background: transparent; -webkit-font-smoothing: antialiased; }
+/* the home page's grain, still, under everything */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+  background: var(--bg) url("/grain.png") repeat; background-size: 192px; }
+@media (min-resolution: 2dppx) { body::before { background-size: 96px; } }
+
+#theme-toggle { display: none !important; }
+.topbar a { font-family: var(--mono); color: var(--faint); }
+.topbar a:hover { color: var(--ink); }
+
+/* the name and statement, set like the home page's quote and intro */
+.spec-title { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; letter-spacing: 0;
+  font-size: clamp(3rem, 6.4vw, 4.6rem); line-height: .95; }
+.spec-statement { font-family: "Geist", "Helvetica Neue", Arial, sans-serif; color: var(--mid);
+  font-size: 1.06rem; line-height: 1.5; letter-spacing: -.01em; max-width: 34em; }
+.verdict-word { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; letter-spacing: 0; }
+
+.site-credit { margin: calc(var(--lh, 1.5rem) * 2) 0 0; font: 400 .78rem/1.5 var(--mono); color: var(--faint); }
+::selection { background: rgba(232, 228, 218, .22); }
+/* the living background (bg.js) replaces the static grain once WebGL2 is running */
+html.bg-live body::before { display: none; }
+.site-credit a { color: var(--mid); border-bottom: 1px solid var(--rule-strong); text-decoration: none; }
+.site-credit a:hover { color: var(--ink); border-color: var(--ink); }

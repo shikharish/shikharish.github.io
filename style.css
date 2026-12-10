@@ -50,7 +50,7 @@ html:not(.gl) #world { display: none; }
    --tone tells js/text.js how bright to draw a part (1 = ink) */
 html.gl .ink, html.gl .ink * { color: transparent; }
 html.gl .ink a { border-bottom-color: transparent; }   /* js/text.js draws the underline */
-.quotes h2, .intro .hint, .foot p { --tone: .58; }   /* the dim labels, as bright as their CSS colour */
+.quotes h2, .intro .hint, .foot p, .work h2 { --tone: .58; }   /* the dim labels, as bright as their CSS colour */
 .ink a { --tone: 1; }
 
 /* the top line and the footer use the stage's three columns, so their ends line up with the intro and the quote */
@@ -73,12 +73,30 @@ html.gl .ink a { border-bottom-color: transparent; }   /* js/text.js draws the u
 .intro .hint { transition: opacity 1.4s ease .3s; }
 html.used .intro .hint { opacity: 0; }
 /* the opening (js/main.js): the plain labels appear as the static clears */
-.top, .quotes h2, .foot { transition: opacity 1.2s ease; }
-html.boot .top, html.boot .quotes h2, html.boot .intro .hint, html.boot .foot { opacity: 0; }   /* the "drag / swipe" hint goes once the picture has been touched */
+.top, .quotes h2, .foot, .work { transition: opacity 1.2s ease; }
+html.boot .top, html.boot .quotes h2, html.boot .intro .hint, html.boot .foot, html.boot .work { opacity: 0; }   /* the "drag / swipe" hint goes once the picture has been touched */
 .lede { font: var(--w-lede) var(--s-lede)/var(--lh-lede) var(--voice); color: var(--c-lede); margin: 0 0 .9em; text-wrap: balance; }
 .hint { color: var(--dim); margin: 0; max-width: 30em; text-wrap: balance; }
 .hint .touch { display: none; }
 @media (pointer: coarse) { .hint .touch { display: inline; } .hint .mouse { display: none; } }
+
+/* left, under the intro: things he has built. The plate and the quotes span both rows, so the list sits in the
+   empty space below the intro; on phones it follows the picture. */
+.stage { grid-template-rows: auto auto; }
+.intro { grid-column: 1; grid-row: 1; }
+.gen { grid-column: 2; grid-row: 1 / span 2; }
+.quotes { grid-column: 3; grid-row: 1 / span 2; }
+.work { grid-column: 1; grid-row: 2; justify-self: end; align-self: start; width: min(100%, calc(var(--s-lede) * 17)); margin-top: calc(var(--fs) * 2.2); }
+.work h2 { font: 400 var(--s-qlabel)/var(--hl) var(--label); height: var(--hl); margin: 0 0 var(--hgap); letter-spacing: var(--ls-label); text-transform: var(--tt-label); color: var(--dim); white-space: nowrap; }
+.work ul { list-style: none; margin: 0; padding: 0; }
+.work li { position: relative; margin: 0 0 .75em; font: 400 calc(var(--s-lede) * .84)/1.42 var(--voice); color: var(--dim); text-wrap: pretty; }
+[data-type="c"] .work li { font-family: var(--sans); letter-spacing: -.005em; }
+.work li span { --tone: .6; }
+.work li:hover span, .work li:focus-within span { --tone: .86; color: var(--c-lede); }
+.work li a { font: 400 calc(var(--s-lede) * 1.3)/1.1 var(--voice); letter-spacing: 0; }
+.work li a::after { content: ""; position: absolute; inset: -.2em -.4em; }   /* the whole row opens the project */
+.work .oss { margin: 1.3em 0 0; font: 400 calc(var(--s-lede) * .74)/1.55 var(--sans); color: var(--dim); --tone: .55; text-wrap: pretty; }
+.work .oss a { --tone: .85; }
 
 /* centre: the generator */
 .gen { margin: 0; width: var(--pl); position: relative; }
@@ -139,5 +157,6 @@ html.no-gl .flat { display: block; }
   .gen { margin-bottom: 44px; }
   .cap { margin-top: 20px; }
   .quotes { width: auto; height: auto; padding-bottom: 40px; }
+  .work { width: auto; margin: 0 0 44px; }
   .quote { flex: none; height: calc(var(--s-q) * var(--lh-q) * 6 + var(--s-qlabel) * 2.6); }   /* room for six lines at full size */
 }

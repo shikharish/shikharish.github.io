@@ -163,9 +163,9 @@ function sizeForms() {
 
 const whoEl = $('[data-who]');
 // words drawn out of noise: the quote, the subtitle and the intro (GPU text slots 0, 1, 3; slot 2 is the previous quote)
-// and the small labels (slots 5-8): top links, "Quotes I believe in", the hint, the footer; op = the element whose CSS
+// and the small labels (slots 5-9): top links, "Quotes I believe in", the hint, the footer, the projects; op = the element whose CSS
 // opacity fades them (the opening, the hint going away), which the GPU follows
-const LABELS = [['.contact', '.top'], ['#qh', '#qh'], ['.intro .hint', '.intro .hint'], ['.foot p', '.foot']].map(([s, o]) => [$(s), $(o)]);
+const LABELS = [['.contact', '.top'], ['#qh', '#qh'], ['.intro .hint', '.intro .hint'], ['.foot p', '.foot'], ['.work', '.work']].map(([s, o]) => [$(s), $(o)]);
 const TXT = [[qBox, 0, qText], [capEl, 1, capEl], [whoEl, 3, ledeEl], ...LABELS.map(([el, op], i) => [el, 5 + i, el, op])]
   .map(([el, slot, fontEl, op]) => ({ el, slot, fontEl, op, cv: document.createElement('canvas'), dirty: true }));
 for (const s of TXT.slice(3)) for (const ev of ['pointerover', 'pointerout', 'focusin', 'focusout']) s.el.addEventListener(ev, () => { s.dirty = true; });   // link hover: brighter underline
@@ -525,7 +525,7 @@ function frame(now) {
       PREV.a > 0 && PREV.info && { x: qr.x, y: qr.y, w: PREV.info.w, h: PREV.info.h, t: 1, a: PREV.a, texPerCss: PREV.info.sc, maxLod: PREV.info.maxLod },
       t2 && { x: wr.x, y: wr.y, w: t2.w, h: t2.h, t: I.T, a: 1, texPerCss: t2.sc, maxLod: t2.maxLod, envLod: whoEnv },
       CPREV.xf < 1 && CPREV.info && { x: cr.x, y: cr.y, w: CPREV.info.w, h: CPREV.info.h, t: 1, a: 1 - smooth(0, 1, CPREV.xf), texPerCss: CPREV.info.sc, maxLod: CPREV.info.maxLod, envLod: capEnv },
-      ...TXT.slice(3).map((s) => {   // the small labels (slots 5-8): they develop out of noise as they fade in
+      ...TXT.slice(3).map((s) => {   // the small labels (slots 5-9): they develop out of noise as they fade in
         const i = s.info, a = i ? +getComputedStyle(s.op).opacity : 0;
         if (a < 0.01) return null;
         const r = rectOf(s.el);
