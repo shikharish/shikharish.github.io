@@ -70,10 +70,11 @@ function start() {
   const specks = [...Array(22).keys()].map((k) => ({ x: Math.random(), y: Math.random(), a: rand(0, 6.28), sp: rand(7, 20), turn: rand(-0.25, 0.25), wob: rand(0.15, 0.5), r: k < 6 ? rand(2, 3.4) : rand(1.2, 2.4), next: rand(1, 7), phase: 0 }));
   const sp = new Float32Array(MAX_SP * 4), spt = new Float32Array(MAX_SP);
   const sheet = document.querySelector('.sheet');
+  const coarse = matchMedia('(pointer: coarse)').matches;
   let px = 1, vw = 0, vh = 0;
   const size = () => {
     vw = innerWidth; vh = innerHeight;
-    px = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.4e6 / (vw * vh)));
+    px = Math.min(devicePixelRatio || 1, coarse ? 2.0 : 1.5, Math.sqrt(2.4e6 / (vw * vh)));
     cv.width = Math.round(vw * px); cv.height = Math.round(vh * px);
     gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.uRes, cv.width, cv.height); gl.uniform1f(U.uPx, px);
   };
@@ -81,6 +82,7 @@ function start() {
 
   let time = 0, last = performance.now(), lastDraw = -1;
   function draw(t, dt) {
+    if (innerWidth !== vw || innerHeight !== vh) size();
     // dots wander on a slowly turning heading, off one side and back on the other; they keep to the margins
     // beside the demo (never over its text) and fade at the screen's edges
     const r = sheet ? sheet.getBoundingClientRect() : { left: vw, right: vw };
@@ -104,6 +106,7 @@ function start() {
   if (reduce) { draw(0, 0); return; }
   function frame(now) {
     requestAnimationFrame(frame);
+    if (document.hidden) { last = now; return; }
     const dt = Math.min(0.1, (now - last) / 1000); last = now; time += dt;
     if (time - lastDraw < 1 / 30 - 0.002) return;   // 30 fps is plenty for grain that changes 6 times a second
     draw(time, time - Math.max(0, lastDraw)); lastDraw = time;

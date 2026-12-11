@@ -129,8 +129,8 @@ ${slots((i) => `  if (uTOn${i} > 0.5) textSlot(uTx${i}, uTR${i}, uTT${i}, uTL${i
   float d = clamp(sig + uSigma * nz * e, 0.0, 1.0);
   float scr = clamp(0.5 + (mix(rnd(uvec3(g, ki * 7u + 911u)), rnd(uvec3(g, (ki + 1u) * 7u + 911u)), f) - 0.5) * nrm, 0.0, 1.0);
   float ink = clamp((pow(d, 0.85) - scr * 0.85) * 5.0, 0.0, 1.0);   // stochastic print screen: the grain look
-  float soft = smoothstep(0.2, 0.6, fine) * step(sig - fine, 0.02);  // keep thin lines and small text readable
-  ink = mix(d, ink, mix(mix(0.62, 0.25, soft), uMK.z, media));      // footage has its own grain amount
+  float soft = smoothstep(0.12, 0.48, fine) * step(sig - fine, 0.02);  // keep thin lines and small text readable
+  ink = mix(d, ink, mix(mix(0.62, 0.2, soft), uMK.z, media));          // footage has its own grain amount
   o = vec4(mix(uBg, uInk, ink), 1.0);
 }`;
 

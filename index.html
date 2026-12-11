@@ -24,10 +24,10 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 100; pointer-even
 @media (min-resolution: 2dppx) { body::after { background-size: 96px; } }
 html.veil body::after { opacity: 1; visibility: visible; transition: none; }   /* it fades out over the GPU's own static */
 </style>
-<link rel="stylesheet" href="style.css?v=3">
-<link rel="modulepreload" href="js/main.js?v=3"><link rel="modulepreload" href="js/gl.js?v=3"><link rel="modulepreload" href="js/text.js">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="modulepreload" href="js/main.js?v=4"><link rel="modulepreload" href="js/gl.js?v=4"><link rel="modulepreload" href="js/text.js">
 <link rel="modulepreload" href="js/media.js"><link rel="modulepreload" href="js/q/lib.js">
-<link rel="preload" href="data/quotes.json" as="fetch" crossorigin><link rel="preload" href="js/q/manifest.json" as="fetch" crossorigin>
+<link rel="preload" href="data/quotes.json" as="fetch" crossorigin="anonymous"><link rel="preload" href="js/q/manifest.json" as="fetch" crossorigin="anonymous">
 <script>
 // type options: ?type=c (Instrument Serif + Geist + Geist Mono, the default) | a (EB Garamond + Geist Mono) | b (Newsreader alone)
 // quote face with type a: ?qf=1 (Cormorant Garamond) | 2 (Newsreader Display italic) | 3 (Fraunces Display)
@@ -39,7 +39,7 @@ html.veil body::after { opacity: 1; visibility: visible; transition: none; }   /
   if (/^[abc]$/.test(t)) d.dataset.type = t;  if (d.dataset.type === 'a' && /^[23]$/.test(qf)) d.dataset.qf = qf;
   const qface = { 1: 'cormorant-garamond-wght', 2: 'newsreader-display-italic-wght', 3: 'fraunces-display-wght' }[d.dataset.qf || 1];
   const fonts = { a: [qface, 'eb-garamond-wght', 'eb-garamond-italic-wght', 'geist-mono-wght'], b: ['newsreader-wght', 'newsreader-italic-wght'], c: ['instrument-serif', 'instrument-serif-italic', 'geist-wght', 'geist-mono-wght'] }[d.dataset.type];
-  for (const f of fonts) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = `fonts/${f}.woff2`; document.head.append(l); }
+  for (const f of fonts) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous'; l.href = `fonts/${f}.woff2`; document.head.append(l); }
 })();
 </script>
 </head>
@@ -87,7 +87,7 @@ html.veil body::after { opacity: 1; visibility: visible; transition: none; }   /
 
 <footer class="foot"><p class="ink">Built with 🤍 and my agents · <a href="https://github.com/shikharish/shikharish.github.io">source</a></p></footer>
 
-<script type="module">import(new URLSearchParams(location.search).has('sheet') ? './js/sheet.js' : './js/main.js?v=3');</script>
+<script type="module">import(new URLSearchParams(location.search).has('sheet') ? './js/sheet.js' : './js/main.js?v=4');</script>
 <script>
 // the small clock above the intro: his time (IST), ticking
 (() => {

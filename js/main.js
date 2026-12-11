@@ -2,7 +2,7 @@
 // Each clip develops out of static the way an image model removes noise step by step, stays a while, then
 // dissolves into the next. Stir it and it dissolves early; hold still and the fine detail comes in.
 // The quotes grain out and back in on their own timer; picking a quote never changes the clip, and stirring never changes the quote.
-import { createRenderer, MAX_SP, MAX_IP } from './gl.js?v=3';
+import { createRenderer, MAX_SP, MAX_IP } from './gl.js?v=4';
 import { rasterText, loadFonts } from './text.js';
 import { g, MONO } from './q/lib.js';
 import { LOOK, isMedia, loadMedia, releaseMedia, motionAt } from './media.js';
@@ -12,9 +12,10 @@ const params = new URLSearchParams(location.search);
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || params.has('still');
 const coarse = matchMedia('(pointer: coarse)').matches;
+const saveData = coarse || !!navigator.connection?.saveData;
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
-const FLOOR = 0.1;       // resting step: clear, but the fine detail is still a little noisy until you hold still
+const FLOOR = coarse ? 0.065 : 0.1;       // resting step: clear, slightly calmer on small screens
 const CLEAR = 0.3;       // a picture's clock (t) starts when it has developed this far
 const MAX_FPS = 12;      // animated pictures re-draw at most this often
 const MEDIA_FPS = 24;    // real footage: at most this many frame uploads a second
@@ -55,8 +56,9 @@ function loadPic(id) {
   }
   return mods.get(id);
 }
-function keepNear(c) {   // only the clip on the plate and its two neighbours stay loaded (each holds a decoder and its file)
-  const keep = new Set([-1, 0, 1].map((d) => reel[(c + d + NC) % NC]));
+function keepNear(c) {   // only the clip on the plate and its neighbour(s) stay loaded (each holds a decoder and its file)
+  const near = saveData ? [0, 1] : [-1, 0, 1];
+  const keep = new Set(near.map((d) => reel[(c + d + NC) % NC]));
   for (const [id, M] of media) if (!keep.has(id)) { releaseMedia(M); media.delete(id); mods.delete(id); ready.delete(id); }
 }
 
@@ -175,7 +177,9 @@ let boot = BOOT ? 1 : 0, veil = 1;
 if (!BOOT) root.classList.remove('boot');   // e.g. ?still: no opening, labels show at once
 if (BOOT) G.T = 1;
 function rasterTxt(k) {
-  const s = TXT[k]; s.info = rasterText(s.el, s.cv, Math.max(1, px * 1.25), Math.min(2048, R.maxTex));
+  const s = TXT[k];
+  const txtSc = Math.min(2.5, Math.max(1.25, px * (coarse ? 1.15 : 1.25)));
+  s.info = rasterText(s.el, s.cv, txtSc, Math.min(2048, R.maxTex));
   s.font = parseFloat(getComputedStyle(s.fontEl).fontSize); R.uploadText(s.slot, s.cv); s.dirty = false;
 }
 
@@ -185,11 +189,11 @@ function switchTo(c) {   // the plate is pure static here, so a redraw is invisi
   const was = media.get(reel[G.cur]);
   if (was?.video && G.cur !== c) was.el.pause();
   G.cur = c; G.armed = false; G.pending = -1; G.skips = 0; G.sharp = false; G.T = 1; G.lock = true;
-  G.t = 0; G.clear = false; G.dwell = 0; IP.length = 0;
+  G.t = 0; G.clear = false; G.dwell = 0; G.preloadedNext = false; IP.length = 0;
   keepNear(c);
   startMedia(c);
   showClip(); drawPic(); flatDraw();
-  for (const d of [1, -1]) loadPic(reel[(c + d + NC) % NC]);
+  if (!saveData) for (const d of [1, -1]) loadPic(reel[(c + d + NC) % NC]);
 }
 function startMedia(c) {   // footage starts as its picture starts to develop; reduced motion / no WebGL: one still frame
   const M = media.get(reel[c]), m = ready.get(reel[c]);
@@ -281,21 +285,40 @@ addEventListener('pointercancel', () => { down = false; G.hover = false; }, { pa
 document.addEventListener('pointerleave', () => { G.hover = Q.hover = false; });
 qCol.addEventListener('touchstart', () => { Q.hover = true; }, { passive: true });   // phones: reading with a finger on the quote
 qCol.addEventListener('touchend', () => { Q.hover = false; }, { passive: true });
-let swipe = null;   // phones: a quick sideways swipe on the picture goes to the next / previous clip
-plateEl.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (t) onMove(t.clientX, t.clientY, true, performance.now()); e.preventDefault(); }, { passive: false });
-plateEl.addEventListener('touchstart', (e) => { const t = e.touches[0]; G.hover = true; lastP = [t.clientX, t.clientY, performance.now()]; G.lastMove = performance.now(); swipe = e.touches.length === 1 ? [t.clientX, t.clientY, performance.now()] : null; }, { passive: true });
+let swipe = null;   // phones: vertical touch scrolls natively; horizontal swipe stirs & changes clips
+plateEl.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1) { swipe = null; return; }
+  const t = e.touches[0];
+  lastP = [t.clientX, t.clientY, performance.now()];
+  G.lastMove = performance.now();
+  swipe = { x: t.clientX, y: t.clientY, t: performance.now(), lock: null };
+}, { passive: true });
+plateEl.addEventListener('touchmove', (e) => {
+  const t = e.touches[0];
+  if (!t || !swipe) return;
+  const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  if (!swipe.lock && Math.hypot(dx, dy) > 8) {
+    swipe.lock = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
+  }
+  if (swipe.lock === 'x') {
+    e.preventDefault();
+    G.hover = true;
+    onMove(t.clientX, t.clientY, true, performance.now());
+  }
+}, { passive: false });
 plateEl.addEventListener('touchend', (e) => {
   G.hover = false; lastP = null;
   const t = e.changedTouches[0];
-  if (swipe && t) {
-    const dx = t.clientX - swipe[0], dy = t.clientY - swipe[1];
-    if (performance.now() - swipe[2] < 600 && Math.abs(dx) > 48 && Math.abs(dx) > 1.6 * Math.abs(dy)) {
+  if (swipe && swipe.lock === 'x' && t) {
+    const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+    if (performance.now() - swipe.t < 700 && Math.abs(dx) > 42 && Math.abs(dx) > 1.3 * Math.abs(dy)) {
       G.armed = false; G.auto = null; G.hold = performance.now() / 1000 + HOLD_AFTER_NAV; root.classList.add('used');
       goClip((G.pending >= 0 ? G.pending : G.cur) + (dx < 0 ? 1 : -1));
     }
   }
   swipe = null;
 }, { passive: true });
+plateEl.addEventListener('touchcancel', () => { G.hover = false; lastP = null; swipe = null; }, { passive: true });
 
 /* ---------- small events ---------- */
 const IP = [];   // "inpainting": a patch of the plate re-noises and is drawn again
@@ -317,10 +340,12 @@ const quoteIdle = () => Q.pending < 0 && Q.u >= 1;
 const plateIdle = () => G.pending < 0 && !G.auto && !G.stirring && G.T <= FLOOR + 0.01;
 
 /* ---------- sizing ---------- */
-let pxBase = 1, px = 1;
+let pxBase = 1, px = 1, lastW = innerWidth, lastDrawNow = -1, lastScrollY = scrollY;
 function sizeCanvas() {
   const vw = innerWidth, vh = innerHeight;
-  pxBase = Math.min(devicePixelRatio || 1, coarse ? 1.25 : 1.5, 4096 / vw, 4096 / vh, Math.sqrt(3.2e6 / (vw * vh)));
+  const maxPx = coarse ? 2.25 : 1.5;
+  const maxArea = coarse ? 2.4e6 : 3.2e6;
+  pxBase = Math.min(devicePixelRatio || 1, maxPx, 4096 / vw, 4096 / vh, Math.sqrt(maxArea / (vw * vh)));
   px = Math.min(px, pxBase) || pxBase;
   canvas.width = Math.round(vw * px); canvas.height = Math.round(vh * px);
 }
@@ -328,6 +353,12 @@ let rzTimer = 0;
 addEventListener('resize', () => {
   clearTimeout(rzTimer);
   rzTimer = setTimeout(() => {
+    const wChanged = Math.abs(innerWidth - lastW) > 1;
+    lastW = innerWidth;
+    if (!wChanged) {
+      if (R) sizeCanvas();
+      return;
+    }
     fitQuote();
     if (!R) { flatDraw(); return; }
     px = Infinity; sizeCanvas(); cursorGrid(); sizeForms(); TXT.forEach((t) => (t.dirty = true));
@@ -355,11 +386,18 @@ function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left, 
 
 function frame(now) {
   requestAnimationFrame(frame);
+  if (lost || document.hidden) { last = now; return; }
+  // On mobile, draw at native refresh rate while scrolling or transitioning; pace to ~30 fps when stationary to save battery
+  const scrolling = scrollY !== lastScrollY;
+  const active = scrolling || G.stirring || G.pending >= 0 || !!G.auto || G.T > FLOOR + 0.005 || Q.u < 1 || I.u < 1 || boot > 0 || CPREV.xf < 1 || C.live || !!G.sweep || veil > 0;
+  if (coarse && !active && now - lastDrawNow < 30) return;
+  lastDrawNow = now;
+  lastScrollY = scrollY;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (lost) return;
   if (!reduce) time += dt;
-  frameLog.push(dt); if (frameLog.length > 120) frameLog.shift();
+  if (!coarse || active) { frameLog.push(dt); if (frameLog.length > 120) frameLog.shift(); }
   const vw = innerWidth, vh = innerHeight, sec = now / 1000;
+  if (Math.round(vw * px) !== canvas.width || Math.round(vh * px) !== canvas.height) sizeCanvas();
 
   // read layout first (no writes before this point in the frame)
   plateR = rectOf(plateEl); colR = rectOf(qCol);
@@ -429,6 +467,10 @@ function frame(now) {
   const clipRuns = !reduce && !solo && !G.hover && !G.focus && sec >= G.hold;
   if (clipRuns && plateIdle()) {
     G.dwell += dt;
+    if (saveData && !G.preloadedNext && (G.dwell > 4 || clipLeft() < 5)) {
+      G.preloadedNext = true;
+      loadPic(reel[(G.cur + 1) % NC]);
+    }
     if (clipLeft() <= 0) {
       G.auto = { age: 0, ph: rand(0, 6) }; loadPic(reel[(G.cur + 1) % NC]);
     }
@@ -481,9 +523,21 @@ function frame(now) {
     ipA.set(p.r, nip * 4); ipT[nip] = p.peak * Math.sin(Math.min(1, t) * Math.PI / 2); nip++;
   }
 
-  // the drifting dots: each wanders on a slowly turning heading
+  // pre-read label boxes once so both GPU text rendering and speck avoidance share the exact layout rects
+  const labelDraws = TXT.slice(3).map((s) => {
+    const i = s.info, a = i ? +getComputedStyle(s.op).opacity : 0;
+    if (a < 0.01) return null;
+    const r = rectOf(s.el);
+    return { s, i, a, r };
+  });
+  const avoidRects = [wr, cr, qr];
+  for (const ld of labelDraws) if (ld) avoidRects.push(ld.r);
+
+  // the drifting dots: each wanders on a slowly turning heading; density scales with screen size and dots stay off text
   let ns = 0;
-  if (!reduce) for (const s of specks) {
+  const maxSpecks = Math.max(6, Math.min(specks.length, Math.round(specks.length * (vw * vh) / (1200 * 800))));
+  if (!reduce) for (let si = 0; si < maxSpecks; si++) {
+    const s = specks[si];
     s.a += dt * (s.turn + 0.5 * Math.sin(time * s.wob + s.r * 7));
     s.x += Math.cos(s.a) * s.sp * dt / vw; s.y += Math.sin(s.a) * s.sp * dt / vh;
     s.x -= Math.floor(s.x); s.y -= Math.floor(s.y);   // off one side, back on the other
@@ -492,8 +546,16 @@ function frame(now) {
     if (s.phase > 0) s.phase = Math.max(0, s.phase - dt / 1.6);
     s.t = s.phase > 0 ? Math.sin(s.phase * Math.PI) * 0.8 : 0;
     const ox = Math.max(plateR.x - X, 0, X - plateR.x - plateR.w), oy = Math.max(plateR.y - Y, 0, Y - plateR.y - plateR.h);
-    const pres = smooth(0, 16, Math.hypot(ox, oy)) * smooth(0, 24, Math.min(X, vw - X, Y, vh - Y));   // not on the picture; soft at the screen's sides
-    if (pres <= 0) continue;
+    let pres = smooth(0, 16, Math.hypot(ox, oy)) * smooth(0, 24, Math.min(X, vw - X, Y, vh - Y));   // not on the picture; soft at the screen's sides
+    if (pres > 0) {
+      for (const b of avoidRects) {
+        if (b.w <= 0 || b.h <= 0 || b.y + b.h < -16 || b.y > vh + 16) continue;
+        const bx = Math.max(b.x - X, 0, X - b.x - b.w), by = Math.max(b.y - Y, 0, Y - b.y - b.h);
+        pres *= smooth(0, 14, Math.hypot(bx, by));
+        if (pres <= 0.001) break;
+      }
+    }
+    if (pres <= 0.001) continue;
     sp.set([X, Y, s.r, 0.9 * pres], ns * 4); spt[ns] = s.t; ns++;
   }
 
@@ -525,16 +587,16 @@ function frame(now) {
       PREV.a > 0 && PREV.info && { x: qr.x, y: qr.y, w: PREV.info.w, h: PREV.info.h, t: 1, a: PREV.a, texPerCss: PREV.info.sc, maxLod: PREV.info.maxLod },
       t2 && { x: wr.x, y: wr.y, w: t2.w, h: t2.h, t: I.T, a: 1, texPerCss: t2.sc, maxLod: t2.maxLod, envLod: whoEnv },
       CPREV.xf < 1 && CPREV.info && { x: cr.x, y: cr.y, w: CPREV.info.w, h: CPREV.info.h, t: 1, a: 1 - smooth(0, 1, CPREV.xf), texPerCss: CPREV.info.sc, maxLod: CPREV.info.maxLod, envLod: capEnv },
-      ...TXT.slice(3).map((s) => {   // the small labels (slots 5-9): they develop out of noise as they fade in
-        const i = s.info, a = i ? +getComputedStyle(s.op).opacity : 0;
-        if (a < 0.01) return null;
-        const r = rectOf(s.el);
+      ...labelDraws.map((ld) => {   // the small labels (slots 5-8): they develop out of noise as they fade in
+        if (!ld) return null;
+        const { s, i, a, r } = ld;
         return { x: r.x, y: r.y, w: i.w, h: i.h, t: clamp01(1 - a) * 0.9, a, texPerCss: i.sc, maxLod: i.maxLod, envLod: envFor(i, s.font) };
       })],
     ns, sp, spt,
     media: med && R && (() => {
       const lk = { ...LOOK, ...mod.look }, [z, ox, oy] = motionAt(mod, reduce ? (mod.still ?? 0) : G.t);
-      return { zoom: z * (lk.zoom || 1), ox, oy, base: lk.base, sharp: lk.sharp, grain: lk.grain, sharpLod: lk.sharpLod, lev: lk.levels, texPerCss: med.w / plateR.w, maxLod: medLod };
+      const grain = coarse ? lk.grain * 0.82 : lk.grain;
+      return { zoom: z * (lk.zoom || 1), ox, oy, base: lk.base, sharp: lk.sharp, grain, sharpLod: lk.sharpLod, lev: lk.levels, texPerCss: med.w / plateR.w, maxLod: medLod };
     })(),
   });
 
@@ -576,7 +638,7 @@ if (!R) {
     G.wait = false; showClip(); drawPic();   // its first frame onto the plate (the first try may have skipped a clip that failed)
     if (reduce) G.T = 0;
     startMedia(G.cur);
-    for (const d of [1, -1]) loadPic(reel[(G.cur + d + NC) % NC]);
+    if (!saveData) for (const d of [1, -1]) loadPic(reel[(G.cur + d + NC) % NC]);
   });
   document.addEventListener('visibilitychange', () => { const M = media.get(reel[G.cur]); if (M?.video && document.hidden) M.el.pause(); });
   last = performance.now();

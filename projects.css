@@ -39,3 +39,153 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 html.bg-live body::before { display: none; }
 .site-credit a { color: var(--mid); border-bottom: 1px solid var(--rule-strong); text-decoration: none; }
 .site-credit a:hover { color: var(--ink); border-color: var(--ink); }
+
+/* High-contrast dark ink on pastel sage-green / coral active pills and transcript highlights (1.67:1 -> 11.8:1) */
+.ctrl-strip.is-right .cell-btn.is-active.is-compact,
+.ctrl-strip.is-right .cell-btn.is-active.is-raw,
+.ctrl-strip.is-right .cell-btn.is-active.is-strong,
+.ctrl-strip.is-right .cell-btn.is-active.is-weak,
+.tx-word.is-now-strong,
+.tx-word.is-now-weak {
+  color: var(--bg);
+}
+
+/* Mobile display polish for project demo pages (desktop > 860px stays untouched) */
+@media (max-width: 860px) {
+  .sheet {
+    padding: max(var(--lh), calc(env(safe-area-inset-top) + 12px))
+             max(16px, env(safe-area-inset-right))
+             max(calc(var(--lh) * 3), calc(env(safe-area-inset-bottom) + 24px))
+             max(16px, env(safe-area-inset-left));
+  }
+
+  .topbar {
+    min-height: 44px;
+    margin-bottom: calc(var(--lh) * 0.65);
+  }
+  .topbar a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 0;
+  }
+
+  .spec-title-cell { padding: calc(var(--lh) * 1.05) 16px; }
+  .spec-title { font-size: clamp(2.6rem, 11vw, 3.8rem); }
+  .spec-statement { font-size: 0.98rem; line-height: 1.5; }
+  .meta-row {
+    padding: 9px 16px;
+    gap: 0.5rem 1.25ch;
+    flex-wrap: wrap;
+  }
+  .meta-v { white-space: normal; text-align: right; }
+
+  /* Full-bleed segmented toolbars with 44px touch targets and zero empty gaps */
+  .proof { margin-top: calc(var(--lh) * 1.4); }
+  .proof-toolbar { flex-direction: column; }
+  .ctrl-strip {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .ctrl-prefix {
+    flex: 0 0 auto;
+    padding: 0 10px;
+    font-size: 0.78rem;
+  }
+  .ctrl-strip .cell-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .ctrl-strip .cell-btn:last-child { border-right: 0; }
+  .ctrl-strip.is-right { border-top: 1px solid var(--rule-strong); }
+  .ctrl-strip.is-right .cell-btn {
+    flex: 1 1 0;
+    border-left: 0;
+    border-right: 1px solid var(--rule);
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+  .ctrl-strip.is-right .cell-btn:last-child { border-right: 0; }
+
+  .pane-bar { padding: 8px 14px; font-size: 0.78rem; }
+  .verdict { padding: 14px; }
+  .verdict-note { font-size: 0.84rem; line-height: 1.5; }
+
+  /* jaunt code panes, traces, and tables */
+  .code-area { padding: 12px 14px; font-size: 0.78rem; line-height: 1.5; }
+  .code-area.is-out { font-size: 0.76rem; line-height: 1.48; }
+  .cl {
+    grid-template-columns: 1.5ch 4.8ch minmax(0, 1fr) auto;
+    gap: 0.55ch;
+    padding: 1px 6px;
+    margin: 0 -6px;
+  }
+  .out-line, .case-trace {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .case-trace { font-size: 0.78rem; line-height: 1.48; }
+  .spec-table { font-size: 0.76rem; }
+  .spec-table th, .spec-table td { padding: 6px 5px; }
+  .spec-table th { white-space: normal; line-height: 1.25; }
+
+  /* harpo balanced side-by-side camera + mouth crop & 44px transport bar */
+  .cam-stage {
+    padding: 14px;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .video-box {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .cam-side { gap: 10px; }
+  .crop-frame { width: 72px; height: 72px; }
+  .crop-frame video { width: 72px; height: 72px; }
+  .cam-readout { font-size: 0.76rem; }
+  .transport { min-height: 44px; }
+  .play-btn {
+    min-height: 44px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .scrub-wrap { min-height: 44px; padding: 0 12px; }
+  .time-read { padding: 0 10px; font-size: 0.76rem; }
+  .wave-stage { padding: 14px; gap: 12px; }
+  .tx-bar { padding: 8px 14px; }
+  .tx-body { padding: 12px 14px; font-size: 0.86rem; line-height: 1.6; }
+  .tx-view-btn { min-height: 36px; padding: 4px 0; }
+
+  /* Commands list: generous tap targets */
+  .cmd-row {
+    min-height: 48px;
+    padding: 10px 6px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .cmd-desc { font-size: 0.78rem; }
+  .sec-head a { display: inline-block; padding: 6px 0; }
+  .site-credit a { padding: 2px 0; }
+}
+
+@media (max-width: 390px) {
+  .ctrl-strip .cell-btn { font-size: 0.75rem; padding: 8px 4px; }
+  .ctrl-prefix { padding: 0 7px; font-size: 0.74rem; }
+  .spec-table { font-size: 0.72rem; }
+  .spec-table th, .spec-table td { padding: 5px 4px; }
+  .cam-stage { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; }
+  .crop-frame, .crop-frame video { width: 64px; height: 64px; }
+  .cam-readout { font-size: 0.72rem; }
+}

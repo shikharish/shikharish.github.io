@@ -138,20 +138,104 @@ html.no-gl .flat { display: block; }
   .intro-label { height: auto; min-height: var(--hl); white-space: normal; }
 }
 
+@media (pointer: coarse) {
+  .plate { touch-action: pan-y; }
+}
+
 @media (max-width: 860px) {
-  :root { --fs: 13px; --lede: 17px; --pl: calc(100vw - 2 * var(--pad)); --pad: 18px; --ls-label: .1em; --s-lede: 16px; --s-q: calc(var(--lede) * var(--qr) * 0.85); }
+  :root {
+    --fs: 13px;
+    --lede: 17px;
+    --pad: clamp(18px, 5.4vw, 28px);
+    --pl: min(calc(100vw - 2 * var(--pad)), calc(100svh - 240px), 480px);
+    --ls-label: .11em;
+    --s-lede: 17px;
+    --lh-lede: 1.46;
+    --s-q: clamp(27px, 7.2vw, 34px);
+    --s-cap: clamp(21px, 5.8vw, 26px);
+    --s-label: 12.5px;
+    --s-qlabel: 12.5px;
+  }
   [data-type="b"] { --ls-label: 0; --s-label: calc(var(--fs) * 1.06); }
-  .stage { display: flex; flex-direction: column; padding-top: 18px; }
+  [data-type="c"] { --lh-q: 1.08; }
+  [data-type="c"] .cap-d { margin-top: .65em; --tone: .78; }
+
+  .top, .stage, .foot {
+    max-width: calc(var(--pl) + 2 * var(--pad));
+    margin-inline: auto;
+  }
+  .top {
+    display: flex;
+    justify-content: flex-start;
+    padding: max(18px, calc(env(safe-area-inset-top) + 12px)) max(var(--pad), env(safe-area-inset-right)) 0 max(var(--pad), env(safe-area-inset-left));
+  }
+  .contact { width: auto; justify-content: flex-start; gap: 10px 28px; }
+  .contact a, .foot a { position: relative; }
+  .contact a::before { content: ""; position: absolute; inset: -12px -10px; }
+  .contact a[href*="x.com"]::before { inset: -12px -17px; }
+  .foot a::before { content: ""; position: absolute; inset: -12px -10px; }
+
+  .stage {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+    padding: 22px max(var(--pad), env(safe-area-inset-right)) 24px max(var(--pad), env(safe-area-inset-left));
+  }
   .left { display: contents; }
-  .top { display: flex; justify-content: flex-end; }
-  .contact { width: auto; }
-  .foot { display: block; padding-top: 8px; }
-  .foot p { width: auto; margin: 0; white-space: normal; }
-  .intro { order: 1; width: auto; margin-top: 0; }
-  .lede { margin-bottom: 20px; }
-  .gen { order: 2; margin-bottom: 44px; }
-  .cap { margin-top: 20px; }
-  .work { order: 3; width: auto; margin: 0 0 44px; }
-  .quotes { order: 4; width: auto; height: auto; padding-bottom: 40px; }
-  .quote { flex: none; height: calc(var(--s-q) * var(--lh-q) * 6 + var(--s-qlabel) * 2.6); }   /* room for six lines at full size */
+  .intro { order: 1; width: 100%; margin-top: 0; }
+  .who .intro-label { --tone: .65; margin-bottom: 10px; }
+  .who .lede { --tone: .88; }
+  .lede { margin-bottom: 24px; }
+
+  .gen { order: 2; width: var(--pl); margin-bottom: 44px; }
+  .cap { margin: 18px 0 0; line-height: 1.24; }
+
+  .work { order: 3; width: 100%; margin: 0 0 44px; }
+  .work h2 { --tone: .65; margin-bottom: 14px; }
+  .work li { font-size: 15px; line-height: 1.5; margin: 0 0 1.05em; padding: 2px 0; }
+  .work li span { --tone: .74; }
+  .work li a { font-size: 23px; line-height: 1.1; margin-right: 0.12em; }
+  .work li a::after { inset: -.3em 0; }
+  .work .oss { margin-top: 1.35em; font-size: 13.5px; line-height: 1.85; --tone: .68; }
+  .work .oss a { --tone: .92; position: relative; }
+  .work .oss a::before { content: ""; position: absolute; inset: -6px -3px; }
+
+  .quotes { order: 4; width: 100%; height: auto; padding-bottom: 20px; }
+  .quotes h2 { --tone: .65; margin-bottom: 14px; }
+  .quote { flex: none; margin-bottom: 0; height: calc(var(--s-q) * var(--lh-q) * 5.2 + var(--s-qlabel) * 2.4); }
+  .quote .by { margin-top: .75em; --tone: .72; }
+
+  .foot {
+    display: block;
+    height: auto;
+    min-height: 48px;
+    padding: 12px max(var(--pad), env(safe-area-inset-right)) max(22px, calc(env(safe-area-inset-bottom) + 14px)) max(var(--pad), env(safe-area-inset-left));
+  }
+  .foot p { width: auto; margin: 0; white-space: normal; font-size: 12.5px; letter-spacing: .1em; line-height: 1.5; --tone: .64; }
+}
+
+@media (max-width: 920px) and (max-height: 500px) {
+  :root {
+    --pad: 18px;
+    --pl: min(calc(100svh - 142px), 38vw, 260px);
+    --s-lede: 15.5px;
+    --s-q: clamp(22px, 3.6vw, 28px);
+    --s-cap: clamp(18px, 2.8vw, 21px);
+  }
+  .top, .stage, .foot { max-width: none; }
+  .top { padding-top: max(12px, env(safe-area-inset-top)); }
+  .stage {
+    display: grid;
+    grid-template-columns: var(--pl) minmax(0, 1fr);
+    column-gap: 28px;
+    row-gap: 24px;
+    align-items: start;
+    padding-top: 14px;
+  }
+  .gen { grid-column: 1; grid-row: 1 / span 2; order: unset; margin-bottom: 0; }
+  .left { display: block; grid-column: 2; justify-self: stretch; width: auto; }
+  .lede { margin-bottom: 0; }
+  .work { order: unset; margin: 24px 0 0; }
+  .quotes { grid-column: 2; order: unset; padding-bottom: 12px; }
+  .quote { height: auto; min-height: 110px; }
 }
