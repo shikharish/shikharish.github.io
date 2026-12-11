@@ -762,9 +762,9 @@
         </p>
       </div>
       <div class="spec-meta-cell">
-        <div class="meta-row"><span class="meta-k">runtime</span><span class="meta-v">local coreml + mps</span></div>
+        <div class="meta-row"><span class="meta-k">runtime</span><span class="meta-v">coreml ane + metal fp16</span></div>
         <div class="meta-row"><span class="meta-k">quality</span><span class="meta-v">+13.2 dB SI-SDRi (44 spk)</span></div>
-        <div class="meta-row"><span class="meta-k">speed</span><span class="meta-v">0.4 ms ANE &middot; 0.23 rtf</span></div>
+        <div class="meta-row"><span class="meta-k">speed</span><span class="meta-v">0.4 ms ANE &middot; 0.10 rtf</span></div>
       </div>
     </header>
 
@@ -871,15 +871,15 @@
     <section class="spec-grid">
       <div class="spec-cell">
         <h2>Apple Vision lip lock</h2>
-        <p>Tracks your mouth at 25 fps (~5 ms/frame) with Apple Vision to produce a 96x96 grayscale mouth crop, holding lock across head turns and brief occlusions.</p>
+        <p>Tracks your mouth at 25 fps (~5 ms/frame) with Apple Vision to produce a 96x96 grayscale crop, staying time-synced on 30 fps webcams and holding lock across head turns.</p>
       </div>
       <div class="spec-cell">
-        <h2>1-frame CoreML + Falcon</h2>
-        <p>Folds Falcon's Conv3d encoder into a 0.4 ms CoreML step on Apple Neural Engine, paired with streaming Falcon on Metal MPS (+13.2 dB SI-SDRi; Whisper WER 52.6% to 4.1%).</p>
+        <h2>CoreML ANE + Metal shaders</h2>
+        <p>Folds Falcon's Conv3d encoder into a 0.4 ms CoreML step on Apple Neural Engine, paired with custom SIMD Metal shaders and mixed FP16 on Apple Silicon (18.6 ms/hop, +13.2 dB SI-SDRi; Whisper WER 52.6% to 4.1%).</p>
       </div>
       <div class="spec-cell">
         <h2>CoreAudio virtual mic</h2>
-        <p>Ships an AudioServerPlugIn driver (HarpoVirtualMic.driver) backed by a lock-free C ring buffer (0 errors over 200M samples) and a Swift menubar app (HarpoApp) for lip-gated mic audio.</p>
+        <p>Ships a duplex CoreAudio driver (HarpoVirtualMic.driver) with a lock-free C ring buffer (0 errors over 200M samples) and an on-demand live bridge (~215 ms latency, 0% CPU standby) for calls and dictation.</p>
       </div>
     </section>
 
@@ -889,6 +889,12 @@
         <span>click a line to copy</span>
       </div>
       <ul class="cmd-list">
+        <li>
+          <button type="button" class="cmd-row" data-cmd="harpo live --on-demand">
+            <span class="cmd-text"><span class="cmd-prompt">$</span>harpo live --on-demand</span>
+            <span class="cmd-desc">run live virtual mic (0% idle)</span>
+          </button>
+        </li>
         <li>
           <button type="button" class="cmd-row" data-cmd="harpo process --video input.mp4 --out isolated.mp4 --compare split.mp4">
             <span class="cmd-text"><span class="cmd-prompt">$</span>harpo process --video input.mp4 --out isolated.mp4 --compare split.mp4</span>
